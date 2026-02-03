@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>0 - 17 Game</title>
+  <style>
+    :root{--size:90px;--gap:24px}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;margin:20px;background:#f7f8fb;color:#111;display:flex;flex-direction:column;gap:20px}
+    h1{font-size:20px;margin:0 0 8px}
+    .main{flex:1;min-width:0;display:flex;flex-direction:column}
+    .controls{display:flex;gap:8px;align-items:center;margin-top:16px;flex-wrap:wrap;}
+    button,input{cursor:pointer;padding:10px 14px;border-radius:8px;border:1px solid #ccc;background:#fff}
+    input{width:60px;text-align:center;margin-right:8px}
+    .board{display:grid;grid-template-columns:repeat(6, var(--size));grid-auto-rows:var(--size);gap:var(--gap);background:transparent;padding:8px;justify-content:space-evenly}
+    .cell{display:flex;align-items:center;justify-content:center;font-weight:700;font-size:48px;background:#fff;border-radius:6px;border:2px solid #e6e8ee;position:relative;user-select:none}
+    .cell button{all:unset;display:block;width:100%;height:100%;text-align:center;padding:6px;border-radius:4px;font-size:48px;font-weight:bold}
+    .claimed{box-shadow:0 0 0 3px rgba(0,0,0,0.02) inset}
+    .p1{border-color:#2b6df6;background:linear-gradient(180deg, rgba(43,109,246,0.05), #fff)}
+    .p2{border-color:#e55a5a;background:linear-gradient(180deg, rgba(229,90,90,0.05), #fff)}
+    .announce{margin-top:8px;padding:10px;border-radius:10px;font-size:20px;font-weight:bold;text-align:center}
+    .p1-turn{color:#2b6df6;}
+    .p2-turn{color:#e55a5a;}
+    .content{display:flex;flex-direction:row;gap:40px}
+    table.rounds{border-collapse:collapse;width:260px;background:#fffacd;border:1px solid #ddd;border-radius:8px;overflow:hidden;font-size:21px;margin-left:20px}
+    table.rounds th,table.rounds td{border:1px solid #ddd;padding:6px 10px;text-align:center}
+    table.rounds th{background:#f1f3f7;font-size:14px}
+    #sidebar{flex:0 0 auto}
+    #history{margin-top:20px;}
+    #historyList{display:flex;flex-wrap:wrap;gap:10px;}
+    #historyList > div{flex:1 0 auto;}
+    .history-controls{margin-top:10px;display:flex;gap:10px;}
+    #toggleHistoryBtn{margin-top:10px;}
+  @media (max-width: 600px) {
+  :root { --size: 48px; --gap: 8px; }
+  .board {
+    grid-template-columns: repeat(auto-fit, minmax(40px, 1fr));
+    grid-auto-rows: 48px;
+    width: 100%;
+    justify-content: center;
+  }
+  body { margin: 10px; gap: 12px; }
+  h1 { font-size: 18px; }
+  .cell button { font-size: 26px; }
+  .announce { font-size: 18px; }
+  table.rounds { width: 100%; font-size: 16px; }
+  table.rounds th { font-size: 12px; }
+  .controls { gap: 6px; }
+  button, input { padding: 8px 10px; }
+  .content { flex-direction: column; gap: 20px; }
+  #sidebar { margin-top: 10px; width: 100%; }
+  #historyList > div { flex: 1 0 100%; }
+}
+  body { margin: 10px; gap: 12px; }
+  h1 { font-size: 18px; }
+  .cell button { font-size: 32px; }
+  .announce { font-size: 18px; }
+  table.rounds { width: 200px; font-size: 16px; }
+  table.rounds th { font-size: 12px; }
+  .controls { gap: 6px; }
+  button, input { padding: 8px 10px; }
+  .content { flex-direction: column; gap: 20px; }
+  #sidebar { margin-top: 10px; }
+  #historyList > div { flex: 1 0 100%; }
+}
+body{margin:10px;gap:12px}
+  h1{font-size:18px}
+  .cell button{font-size:32px}
+  .announce{font-size:18px}
+  table.rounds{width:200px;font-size:16px}
+  table.rounds th{font-size:12px}
+  .controls{gap:6px}
+  button,input{padding:8px 10px}
+  .content{flex-direction:column;gap:20px}
+  #sidebar{margin-top:10px}
+  #historyList > div{flex:1 0 100%;}
+}
+</style>
+</head>
+<body>
+  <div class="main">
+    <h1>0 - 17 Game</h1>
+
+    <div class="controls">
+      <label>Start:<input type="number" id="startNum" value="0"></label>
+      <label>End:<input type="number" id="endNum" value="17"></label>
+      <button id="setBoardBtn" type="button">Set Board</button>
+      <button id="resetBtn" type="button">Reset</button>
+      <button id="undoBtn" type="button">Undo</button>
+      <button id="captureBtn" type="button">Capture Table</button>
+    </div>
+
+    <div class="content">
+      <div class="board" id="board" role="grid" aria-label="Numbers board"></div>
+
+      <div id="sidebar">
+        <table class="rounds" id="roundTable">
+          <thead>
+            <tr><th>Turn</th><th>Player 1</th><th>Player 2</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="announce" id="announce"><span class="p1-turn">Player 1's turn</span></div>
+
+    <button id="toggleHistoryBtn" type="button">Hide History</button>
+    <div id="history">
+      <h3>History</h3>
+      <div id="historyList"></div>
+      <div class="history-controls">
+        <button id="downloadHistoryBtn" type="button">Download History</button>
+        <button id="clearHistoryBtn" type="button">Clear History</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script>
+    const boardEl = document.getElementById('board');
+    const announceEl = document.getElementById('announce');
+    const resetBtn = document.getElementById('resetBtn');
+    const setBoardBtn = document.getElementById('setBoardBtn');
+    const startNumInput = document.getElementById('startNum');
+    const endNumInput = document.getElementById('endNum');
+    const roundTable = document.getElementById('roundTable');
+    const roundTableBody = document.querySelector('#roundTable tbody');
+    const captureBtn = document.getElementById('captureBtn');
+    const undoBtn = document.getElementById('undoBtn');
+    const historyList = document.getElementById('historyList');
+    const downloadHistoryBtn = document.getElementById('downloadHistoryBtn');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+    const toggleHistoryBtn = document.getElementById('toggleHistoryBtn');
+    const historyDiv = document.getElementById('history');
+
+    let numbers = [];
+    let currentPlayer, claimed, finished, round, roundData;
+    let moveStack = [];
+    let historyEntries = [];
+
+    function initGame(){
+      currentPlayer = 1;
+      finished = false;
+      round = 1;
+      roundData = {};
+      announceEl.innerHTML = `<span class="p1-turn">Player 1's turn</span>`;
+      claimed = numbers.map(_ => 0);
+      createBoard();
+      roundTableBody.innerHTML='';
+      moveStack = [];
+    }
+
+    function createBoard(){
+      boardEl.innerHTML='';
+      numbers.forEach((num,i)=>{
+        const cell = document.createElement('div');
+        cell.className='cell';
+        cell.dataset.index = i;
+        const btn = document.createElement('button');
+        btn.textContent = num;
+        btn.addEventListener('click', ()=> markNumber(i));
+        cell.appendChild(btn);
+        boardEl.appendChild(cell);
+      });
+    }
+
+    function markNumber(index){
+      if(finished) return;
+      if(claimed[index]!==0){
+        announceEl.innerHTML = `Number ${numbers[index]} was already called. ${getPlayerName(currentPlayer)} loses!`;
+        finished = true;
+        return;
+      }
+      claimed[index] = currentPlayer;
+      moveStack.push({index, player: currentPlayer, round: round, roundData: {...roundData}});
+      const cell = boardEl.querySelector(`[data-index="${index}"]`);
+      cell.classList.add(currentPlayer===1? 'p1':'p2','claimed');
+      if(currentPlayer===1){ roundData.p1=numbers[index]; } else { roundData.p2=numbers[index]; }
+
+      if(currentPlayer===2){
+        addRoundEntry(round, roundData.p1??'', roundData.p2??'');
+        round++;
+        roundData={};
+      } else {
+        const movesMade = claimed.filter(x=>x!==0).length;
+        if(movesMade === numbers.length && numbers.length % 2 === 1){
+          addRoundEntry(round, roundData.p1??'', '');
+        }
+      }
+
+      const movesMade = claimed.filter(x=>x!==0).length;
+      if(movesMade === numbers.length){
+        announceEl.innerHTML = `${getPlayerName(currentPlayer)} called the last available number and wins!`;
+        finished = true;
+        return;
+      }
+
+      currentPlayer = currentPlayer===1?2:1;
+      updateAnnounce();
+    }
+
+    function addRoundEntry(r,p1,p2){
+      const row=document.createElement('tr');
+      row.innerHTML=`<td>${r}</td><td>${p1}</td><td>${p2}</td>`;
+      roundTableBody.appendChild(row);
+    }
+
+    function undoMove(){
+      if(moveStack.length === 0 || finished) return;
+      const lastMove = moveStack.pop();
+      claimed[lastMove.index] = 0;
+      const cell = boardEl.querySelector(`[data-index="${lastMove.index}"]`);
+      cell.classList.remove('p1','p2','claimed');
+
+      if(lastMove.player===2){
+        // remove last row if it was completed
+        if(roundTableBody.lastChild){ roundTableBody.removeChild(roundTableBody.lastChild); round--; }
+        roundData = {p1:lastMove.roundData.p1};
+      } else {
+        // undo Player 1 move
+        roundData = {};
+        if(roundTableBody.lastChild){
+          const lastRow = roundTableBody.lastChild;
+          const cells = lastRow.children;
+          if(cells[0].textContent == lastMove.round){
+            if(numbers.length % 2 === 1 && !cells[2].textContent){
+              roundTableBody.removeChild(lastRow);
+            }
+          }
+        }
+      }
+      finished = false;
+      currentPlayer = lastMove.player;
+      updateAnnounce();
+    }
+
+    function getPlayerName(num){ return num===1? 'Player 1' : 'Player 2'; }
+
+    function updateAnnounce(){
+      announceEl.innerHTML = currentPlayer===1 ? `<span class="p1-turn">Player 1's turn</span>` : `<span class="p2-turn">Player 2's turn</span>`;
+    }
+
+    resetBtn.addEventListener('click', ()=>{ initGame(); });
+    undoBtn.addEventListener('click', ()=>{ undoMove(); });
+
+    setBoardBtn.addEventListener('click', ()=>{
+      let start = parseInt(startNumInput.value,10);
+      let end = parseInt(endNumInput.value,10);
+      if(isNaN(start) || isNaN(end) || start > end){ alert('Invalid range'); return; }
+      numbers = [];
+      for(let i=start;i<=end;i++) numbers.push(i);
+      initGame();
+    });
+
+    captureBtn.addEventListener('click', ()=>{
+      let snapshot = roundTable.cloneNode(true);
+      historyEntries.push(snapshot);
+      let entryDiv = document.createElement('div');
+      entryDiv.appendChild(snapshot);
+      historyList.appendChild(entryDiv);
+    });
+
+    downloadHistoryBtn.addEventListener('click', ()=>{
+      if(historyList.children.length === 0){ alert("No history to download."); return; }
+      html2canvas(historyList).then(canvas => {
+        const link = document.createElement('a');
+        link.download = 'history.png';
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      });
+    });
+
+    clearHistoryBtn.addEventListener('click', ()=>{
+      historyEntries = [];
+      historyList.innerHTML = '';
+    });
+
+    toggleHistoryBtn.addEventListener('click', ()=>{
+      if(historyDiv.style.display === 'none'){
+        historyDiv.style.display = 'block';
+        toggleHistoryBtn.textContent = 'Hide History';
+      } else {
+        historyDiv.style.display = 'none';
+        toggleHistoryBtn.textContent = 'Show History';
+      }
+    });
+
+    numbers = Array.from({length:18},(_,i)=>i);
+    initGame();
+  </script>
+</body>
+</html>
